@@ -40,10 +40,11 @@ footer{border-top:1px solid #29405d;padding-top:24px;margin-top:32px;font-size:1
 <div class="hero"><div><span class="chip">UTC+8 · 北京时间</span><span class="chip">只播新闻 · 无自测题</span></div>
 <div class="dim" style="margin:7px 0">往期节目　<select id="episodeSelect" aria-label="选择播报日期"></select></div><h1 id="title">正在载入节目</h1><div class="dim" id="dates">考试时政范围：2026.04.01—2027.03.31</div>
 <div id="studioAudio" class="recorded" hidden><strong>▶ 自然人声音轨（录制音频）</strong><audio id="recorded" controls preload="metadata" playsinline></audio><div class="dim">可暂停、拖动进度、切换倍速；锁屏播放视手机浏览器设置而定。</div></div>
-<div class="natural-mode"><strong>🎙 推荐 · 自然新闻主播语音</strong><p>使用 Microsoft Edge 的「朗读此页」，可选择云端自然中文声音；不再调用此网站的机械朗读引擎。安卓手机需在 Edge 中打开，首次使用需要在浏览器菜单中启动朗读。</p><a class="listen" href="./read.html" id="naturallink">打开自然播音新闻稿</a></div>
+<div class="natural-mode"><strong>🎙 推荐 · 自然新闻主播语音</strong><p>使用 Microsoft Edge 的「朗读此页」，可选择云端自然中文声音；朗读稿已把年份统一写成“二零二六”这类清晰读法，不再让引擎猜测日期。安卓手机需在 Edge 中打开，首次使用需要在浏览器菜单中启动朗读。</p><a class="listen" href="./read.html" id="naturallink">打开自然播音新闻稿</a></div>
 <details class="fallback"><summary>兼容模式：原浏览器语音（声音可能机械）</summary><div class="controls"><button class="primary" id="play">▶ 开始播报</button><button id="pause" disabled>Ⅱ 暂停</button><button id="stop">■ 停止</button>
+<label class="dim">声线 <select id="voiceChoice"><option value="">自动选择中文</option></select></label>
 <label class="dim">语速 <select id="rate"><option value=".85">慢速</option><option value="1" selected>正常</option><option value="1.12">稍快</option><option value="1.25">快速</option></select></label>
-</div><div id="status">兼容模式调用设备自带的中文朗读声音，音色由浏览器决定。</div></details></div>
+</div><div id="status">兼容模式会自动修正年份读法：2026 读作“二零二六”。可选择浏览器提供的中文声线；若只有一种，说明设备未提供更多语音。</div></details></div>
 <section><h2>本期新闻 <small id="count"></small></h2><div id="news"></div></section>
 <section><h2>考试时政归档范围</h2><div class="months" id="months"></div><p class="note">归档状态会如实标记。“待补录核实”不等于已经覆盖；本栏目不会提前收录未来新闻。仅收录2026年4月1日至2027年3月31日范围内与考纲主题有关的已核实重大时政。</p></section>
 <footer>新闻事实以各原始报道为准。首选 Microsoft Edge「朗读此页」的自然声音。录制音频播放仅在有实际生成并发布音频文件时显示；浏览器兼容朗读仍可手动展开，不保证锁屏后继续播报。<div id="lastUpdated"></div></footer>
@@ -53,8 +54,34 @@ let data=null,ep=null,segments=[],cursor=0,utterance=null,playing=false,paused=f
 const el=id=>document.getElementById(id);
 function safeText(id,text){el(id).textContent=text}
 function fragments(s){const a=s.match(/[^。！？；]+[。！？；]?/g)||[s];const out=[];for(const x of a){if(x.length<110)out.push(x);else for(let i=0;i<x.length;i+=100)out.push(x.slice(i,i+100))}return out.filter(x=>x.trim())}
-function voice(){let vs=speechSynthesis.getVoices();return vs.find(v=>/zh-CN/i.test(v.lang)&&/Xiaoxiao|Tingting|Mandarin|Huihui|Mei-Jia/i.test(v.name))||vs.find(v=>/zh-CN/i.test(v.lang))||vs.find(v=>/zh/i.test(v.lang))||null}
-function build(){segments=[...fragments(ep.intro)];ep.articles.forEach((a,i)=>{segments.push('第'+(i+1)+'条新闻。'+a.title+'。');segments.push(...fragments(a.body))});segments.push(...fragments(ep.outro))}
+
+const _newsDigits="零一二三四五六七八九";
+function _newsYear(y){return [...String(y)].map(c=>_newsDigits[Number(c)]).join("")}
+function _newsNum(v){const n=Number(v);if(n<10)return _newsDigits[n];if(n<20)return "十"+(n%10?_newsDigits[n%10]:"");if(n<100)return _newsDigits[Math.floor(n/10)]+"十"+(n%10?_newsDigits[n%10]:"");return String(n)}
+function newsSpeak(s){return String(s)
+ .replace(/\b(19\d{2}|20\d{2})-(\d{1,2})-(\d{1,2})\b/g,(_,y,m,d)=>_newsYear(y)+"年"+_newsNum(m)+"月"+_newsNum(d)+"日")
+ .replace(/\b(19\d{2}|20\d{2})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日/g,(_,y,m,d)=>_newsYear(y)+"年"+_newsNum(m)+"月"+_newsNum(d)+"日")
+ .replace(/\b(19\d{2}|20\d{2})\s*年/g,(_,y)=>_newsYear(y)+"年")
+ .replace(/\b(19\d{2}|20\d{2})\b/g,(_,y)=>_newsYear(y))
+ .replace(/[〇○]/g,"零")}
+function initChineseVoices(){
+ if(!("speechSynthesis" in window))return;
+ const choices=el("voiceChoice");
+ const prior=choices.value;
+ choices.replaceChildren();
+ const def=document.createElement("option");def.value="";def.textContent="自动选择中文";choices.append(def);
+ speechSynthesis.getVoices().filter(v=>/zh/i.test(v.lang)).forEach(v=>{
+   const opt=document.createElement("option");opt.value=v.name+"|"+v.lang;opt.textContent=v.name+" ("+v.lang+")";choices.append(opt);
+ });
+ if([...choices.options].some(x=>x.value===prior))choices.value=prior;
+}
+if("speechSynthesis" in window){
+ initChineseVoices();
+ if(speechSynthesis.addEventListener)speechSynthesis.addEventListener("voiceschanged",initChineseVoices);
+}
+
+function voice(){const vs=speechSynthesis.getVoices();const selected=el("voiceChoice").value;return vs.find(v=>v.name+"|"+v.lang===selected)||vs.find(v=>/zh-CN/i.test(v.lang)&&/Xiaoxiao|Tingting|Mandarin|Huihui|Mei-Jia/i.test(v.name))||vs.find(v=>/zh-CN/i.test(v.lang))||vs.find(v=>/zh/i.test(v.lang))||null}
+function build(){segments=[...fragments(newsSpeak(ep.intro))];ep.articles.forEach((a,i)=>{segments.push("第"+_newsNum(i+1)+"条新闻。"+newsSpeak(a.title)+"。");segments.push(...fragments(newsSpeak(a.body)))});segments.push(...fragments(newsSpeak(ep.outro)))}
 function next(token){if(!playing||token!==serial)return;if(cursor>=segments.length){stopAudio();safeText("status","本期新闻播报结束。");return}let speech=new SpeechSynthesisUtterance(segments[cursor]);speech.lang="zh-CN";speech.rate=Number(el("rate").value);speech.pitch=1;speech.volume=1;const v=voice();if(v)speech.voice=v;
 utterance=speech;speech.onend=()=>{if(playing&&token===serial){cursor++;setTimeout(()=>next(token),65)}};speech.onerror=e=>{if(e.error==="canceled"||e.error==="interrupted")return;stopAudio();safeText("status","朗读已中断。请点击重新播放，或使用手机的系统朗读功能。")};
 safeText("status","正在播放第 "+(cursor+1)+" / "+segments.length+" 段");speechSynthesis.speak(speech)}
@@ -62,7 +89,7 @@ function stopAudio(){serial++;playing=false;paused=false;cursor=0;try{speechSynt
 el("play").onclick=()=>{if(!ep)return;if(!("speechSynthesis"in window)){safeText("status","当前浏览器不支持网页语音合成，请使用手机系统朗读网页。");return}stopAudio();playing=true;serial++;el("play").disabled=true;el("pause").disabled=false;next(serial)};
 el("pause").onclick=()=>{if(!playing)return;if(!paused){speechSynthesis.pause();paused=true;el("pause").textContent="▶ 继续";safeText("status","已暂停")}else{speechSynthesis.resume();paused=false;el("pause").textContent="Ⅱ 暂停";safeText("status","正在继续播报")}};
 el("stop").onclick=()=>{stopAudio();safeText("status","已停止播报")};
-function render(){stopAudio();ep=data.episodes.find(x=>x.id===el("episodeSelect").value)||data.episodes[0];el("news").replaceChildren();el("months").replaceChildren();safeText("title",ep.bulletinDate+" · 新闻晨播");safeText("dates","回顾 "+ep.coveredDate+" 的重要消息 | 考试范围 "+data.scope.start+"—"+data.scope.end);
+function render(){stopAudio();ep=data.episodes.find(x=>x.id===el("episodeSelect").value)||data.episodes[0];el("news").replaceChildren();el("months").replaceChildren();safeText("title",newsSpeak(ep.bulletinDate)+" · 新闻晨播");safeText("dates","回顾 "+ep.coveredDate+" 的重要消息 | 考试范围 "+data.scope.start+"—"+data.scope.end);
 safeText("count","共 "+ep.articles.length+" 条");
 const audioUrl=ep.audioUrl||ep.audio_url;
 const validAudio=typeof audioUrl==="string"&&/^(https:\/\/|\.\/|\/)/.test(audioUrl);
