@@ -27,12 +27,12 @@ jobs:
       - name: Install stable neural audio generator
         run: |
           python -m pip install --upgrade pip
-          python -m pip install 'edge-tts>=7.3.0,<8' 'mutagen>=1.47,<2'
+          python -m pip install 'edge-tts>=7.3.0,<8' 'mutagen>=1.47,<2' 'imageio-ffmpeg>=0.6,<1'
       - name: Render custom news bulletin as a real MP3
         env:
-          RADIO_VOICE: zh-CN-YunyangNeural
-          RADIO_RATE: "-5%"
-          RADIO_PITCH: "-2Hz"
+          RADIO_VOICE: zh-CN-XiaoxiaoNeural
+          RADIO_RATE: "+0%"
+          RADIO_PITCH: "+0Hz"
         run: python zsb-2027/radio/generate_audio.py
       - name: Commit validated sound file and enable site player
         run: |
