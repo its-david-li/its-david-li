@@ -99,9 +99,11 @@
         "2027-03": "尚未到来"
       },
       "audioUrl": "./audio/2026-12-01.mp3",
-      "audioDurationSeconds": 471,
-      "audioVoice": "zh-CN-YunyangNeural",
-      "audioGeneratedAt": "2026-12-01T12:11:10.335748+00:00"
+      "audioDurationSeconds": 230,
+      "audioVoice": "zh-CN-XiaoxiaoNeural",
+      "audioGeneratedAt": "2026-12-01T12:12:40.239341+00:00",
+      "audioScriptHash": "d89f740f24dc936a0222fb0294b665bbb14181fe839d65170a3b370c520292fd",
+      "audioProductionVersion": "spoken-news-v2-segmented-480ms"
     }
   ]
 }
