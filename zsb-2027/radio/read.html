@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<title>政治晨播 | 自然朗读新闻稿</title><meta name="theme-color" content="#f7f5ef"/>
+<style>
+:root{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#162338;background:#f7f5ef}
+*{box-sizing:border-box}body{margin:0}main{max-width:770px;margin:auto;padding:30px 21px 80px}
+nav{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 0 22px;margin-bottom:32px;border-bottom:1px solid #e4e2dd}a{color:#234e78}
+article{font-size:18px;line-height:2.05}header{text-align:center;margin-bottom:30px}
+h1{font-size:33px;letter-spacing:1px;line-height:1.4;margin:8px 0}h2{font-size:23px;line-height:1.6;margin:38px 0 12px}p{margin:15px 0}small,.muted{color:#657082}
+.notice{border-left:4px solid #2b5b88;background:#eaf0f5;padding:15px 17px;border-radius:7px;line-height:1.7;font-size:15px;margin-bottom:27px}
+.controls{display:flex;gap:8px;flex-wrap:wrap}button,select{padding:10px 13px;border:1px solid #c3cdd5;border-radius:8px;background:#fff;color:#182c3f;font:inherit}
+hr{border:0;border-top:1px solid #dfddd7;margin:32px 0}.byline{font-size:14px;color:#718094}
+.sources{font-size:14px;margin-top:40px}.sources li{margin:7px 0;overflow-wrap:anywhere}
+@media(max-width:440px){h1{font-size:27px}article{font-size:17px}h2{font-size:20px}}
+@media print{nav,.notice,.controls{display:none}body{background:white}}
+</style>
+</head>
+<body><main>
+<nav><strong>政治晨播 · 新闻稿</strong><a href="./">返回播放器</a></nav>
+<aside class="notice">推荐使用 <strong>Microsoft Edge 安卓版</strong> 打开本页，然后点击浏览器菜单中的「朗读此页 / 大声朗读」并在语音选项中选择<strong>中文自然语音</strong>。此模式不使用网站原来的机械语音。读者模式的实际入口因Edge版本而略有差异。</aside>
+<div class="controls"><label>往期节目 <select id="episode"></select></label><button id="copy">复制整期播报稿</button></div>
+<article id="broadcast"><header><h1>正在载入新闻</h1></header></article>
+<footer class="sources"><h2>新闻来源</h2><ol id="sources"></ol><p class="muted">2027年专升本时政归档日期：2026年4月1日至2027年3月31日（UTC+8）。仅收录已核实的公开事实，不含自测题。</p></footer>
+</main>
+<script>
+let data;const el=id=>document.getElementById(id);
+function make(tag,content){const n=document.createElement(tag);n.textContent=content;return n}
+function show(){const ep=data.episodes.find(x=>x.id===el("episode").value)||data.episodes[0],main=el("broadcast");main.replaceChildren();el("sources").replaceChildren();
+const h=document.createElement("header");h.append(make("h1",ep.bulletinDate+" 政治晨间新闻"),make("p","回顾 "+ep.coveredDate+"（UTC+8）"));main.append(h,make("p",ep.intro));
+ep.articles.forEach((a,i)=>{const s=document.createElement("section");s.append(make("h2","第"+(i+1)+"条　"+a.title),make("p",a.body));main.append(s);const li=document.createElement("li"),link=document.createElement("a");link.href=a.url;link.target="_blank";link.rel="noopener noreferrer";link.textContent=a.source+" · "+a.title;li.append(link);el("sources").append(li)});
+main.append(make("hr",""),make("p",ep.outro));document.title=ep.bulletinDate+" · 政治晨间新闻";
+el("copy").onclick=async()=>{const speech=[ep.intro,...ep.articles.flatMap((a,i)=>["第"+(i+1)+"条新闻："+a.title,a.body]),ep.outro].join("\n\n");try{await navigator.clipboard.writeText(speech);el("copy").textContent="复制成功"}catch(e){el("copy").textContent="复制失败，可手动选择正文"}}}
+fetch("./episodes.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw Error("HTTP "+r.status);return r.json()}).then(d=>{data=d;d.episodes.forEach(ep=>{const opt=make("option",ep.bulletinDate);opt.value=ep.id;el("episode").append(opt)});el("episode").onchange=show;show()}).catch(e=>{el("broadcast").replaceChildren(make("p","新闻数据加载失败："+e.message))})
+</script></body></html>
