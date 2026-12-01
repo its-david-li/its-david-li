@@ -7,7 +7,6 @@ import asyncio
 import json
 import os
 import re
-import subprocess
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
@@ -52,11 +51,8 @@ def num_chinese(n):
     return "零一二三四五六七八九十"[n] if n <= 10 else str(n)
 
 def probe_duration(path):
-    out = subprocess.check_output(
-        ["ffprobe", "-v", "error", "-show_entries", "format=duration",
-         "-of", "default=nokey=1:noprint_wrappers=1", str(path)], text=True
-    )
-    return float(out.strip())
+    from mutagen.mp3 import MP3
+    return float(MP3(str(path)).info.length)
 
 async def generate_one(ep):
     ident = ep["id"]
@@ -71,26 +67,18 @@ async def generate_one(ep):
         fd, tempname = tempfile.mkstemp(suffix=".mp3", dir=AUDIO_DIR)
         os.close(fd)
         raw = Path(tempname)
-        normalized = target.with_name(f"{ident}.partial.mp3")
         try:
             communicator = edge_tts.Communicate(script, VOICE, rate=RATE, pitch=PITCH)
             await asyncio.wait_for(communicator.save(str(raw)), timeout=360)
             if raw.stat().st_size < 25000:
                 raise RuntimeError("Synthesized file is empty or too small")
-            subprocess.run(
-                ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
-                 "-i", str(raw), "-af", "loudnorm=I=-18:TP=-1.5:LRA=11",
-                 "-codec:a", "libmp3lame", "-b:a", "80k", str(normalized)],
-                check=True, timeout=240
-            )
-            duration = probe_duration(normalized)
-            if duration < 40 or normalized.stat().st_size < 30000:
+            duration = probe_duration(raw)
+            if duration < 40:
                 raise RuntimeError(f"Audio validation failed: {duration} seconds")
-            normalized.replace(target)
+            raw.replace(target)
             print("SUCCESS:", target, "duration", round(duration), "bytes", target.stat().st_size)
         finally:
             raw.unlink(missing_ok=True)
-            normalized.unlink(missing_ok=True)
     duration = probe_duration(target)
     ep["audioUrl"] = f"./audio/{ident}.mp3"
     ep["audioDurationSeconds"] = round(duration)
