@@ -29,7 +29,7 @@ footer{border-top:1px solid #29405d;padding-top:24px;margin-top:32px;font-size:1
 <body><main>
 <header><div class="logo">声</div><div><div class="brand">政治晨播 POLITICS RADIO</div><div class="subtitle">2027 · 内蒙古普通专升本 · 新闻主播版</div></div></header>
 <div class="hero"><div><span class="chip">UTC+8 · 北京时间</span><span class="chip">只播新闻 · 无自测题</span></div>
-<h1 id="title">正在载入节目</h1><div class="dim" id="dates">考试时政范围：2026.04.01—2027.03.31</div>
+<div class="dim" style="margin:7px 0">往期节目　<select id="episodeSelect" aria-label="选择播报日期"></select></div><h1 id="title">正在载入节目</h1><div class="dim" id="dates">考试时政范围：2026.04.01—2027.03.31</div>
 <div class="controls"><button class="primary" id="play">▶ 开始播报</button><button id="pause" disabled>Ⅱ 暂停</button><button id="stop">■ 停止</button>
 <label class="dim">语速 <select id="rate"><option value=".85">慢速</option><option value="1" selected>正常</option><option value="1.12">稍快</option><option value="1.25">快速</option></select></label>
 </div><div id="status">点击“开始播报”，使用设备的中文朗读声音播放。首次播放需要你主动点击。</div></div>
@@ -51,12 +51,12 @@ function stopAudio(){serial++;playing=false;paused=false;cursor=0;try{speechSynt
 el("play").onclick=()=>{if(!ep)return;if(!("speechSynthesis"in window)){safeText("status","当前浏览器不支持网页语音合成，请使用手机系统朗读网页。");return}stopAudio();playing=true;serial++;el("play").disabled=true;el("pause").disabled=false;next(serial)};
 el("pause").onclick=()=>{if(!playing)return;if(!paused){speechSynthesis.pause();paused=true;el("pause").textContent="▶ 继续";safeText("status","已暂停")}else{speechSynthesis.resume();paused=false;el("pause").textContent="Ⅱ 暂停";safeText("status","正在继续播报")}};
 el("stop").onclick=()=>{stopAudio();safeText("status","已停止播报")};
-function render(){ep=data.episodes[0];safeText("title",ep.bulletinDate+" · 新闻晨播");safeText("dates","回顾 "+ep.coveredDate+" 的重要消息 | 考试范围 "+data.scope.start+"—"+data.scope.end);
+function render(){stopAudio();ep=data.episodes.find(x=>x.id===el("episodeSelect").value)||data.episodes[0];el("news").replaceChildren();el("months").replaceChildren();safeText("title",ep.bulletinDate+" · 新闻晨播");safeText("dates","回顾 "+ep.coveredDate+" 的重要消息 | 考试范围 "+data.scope.start+"—"+data.scope.end);
 safeText("count","共 "+ep.articles.length+" 条");
 ep.articles.forEach((a,i)=>{const box=document.createElement("div");box.className="article";const top=document.createElement("div");top.className="arttop";const n=document.createElement("span");n.className="num";n.textContent=String(i+1).padStart(2,"0");const name=document.createElement("div");name.className="artname";name.textContent=a.title;top.append(n,name);box.append(top);const meta=document.createElement("div");meta.className="artmeta";meta.textContent=a.category+" · 事件日期 "+a.eventDate+" · 来源 "+a.source;box.append(meta);
 const p=document.createElement("p");p.textContent=a.body;box.append(p);const link=document.createElement("a");link.href=a.url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="查阅原始报道";box.append(link);el("news").append(box)});
 const months=Object.keys(ep.archiveStatus).sort();months.forEach(m=>{const div=document.createElement("div");div.className="month";const b=document.createElement("b");b.textContent=m;const s=document.createElement("span");s.textContent=ep.archiveStatus[m];div.append(b,s);el("months").append(div)});
 safeText("lastUpdated","本期数据更新于 "+data.updatedAt);build()}
-fetch("./episodes.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(d=>{data=d;render()}).catch(e=>{safeText("title","节目数据暂不可用");safeText("status","页面代码已加载，但新闻数据获取失败："+e.message+"。请确保index.html与episodes.json在同一目录。")});
+fetch("./episodes.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(d=>{data=d;const s=el("episodeSelect");d.episodes.forEach(e=>{const o=document.createElement("option");o.value=e.id;o.textContent=e.bulletinDate+" | "+e.articles.length+"条新闻";s.append(o)});s.onchange=render;render()}).catch(e=>{safeText("title","节目数据暂不可用");safeText("status","页面代码已加载，但新闻数据获取失败："+e.message+"。请确保index.html与episodes.json在同一目录。")});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&playing&&!paused&&"speechSynthesis"in window){try{speechSynthesis.resume()}catch(e){}}});
 </script></body></html>
