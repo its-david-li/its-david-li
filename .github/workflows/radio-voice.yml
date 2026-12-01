@@ -1,0 +1,48 @@
+name: 2027 Radio - Generate Recorded Broadcast
+on:
+  push:
+    paths:
+      - 'zsb-2027/radio/episodes.json'
+      - 'zsb-2027/radio/generate_audio.py'
+      - '.github/workflows/radio-voice.yml'
+  schedule:
+    - cron: '25 21 * * *' # UTC 21:25 = Beijing UTC+8 05:25 (next local day)
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: zsb2027-broadcast-audio
+  cancel-in-progress: false
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install stable neural audio generator
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install 'edge-tts>=7.3.0,<8'
+          ffmpeg -version | head -1
+      - name: Render custom news bulletin as a real MP3
+        env:
+          RADIO_VOICE: zh-CN-YunyangNeural
+          RADIO_RATE: "-5%"
+          RADIO_PITCH: "-2Hz"
+        run: python zsb-2027/radio/generate_audio.py
+      - name: Commit validated sound file and enable site player
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add zsb-2027/radio/episodes.json zsb-2027/radio/audio/
+          if git diff --cached --quiet; then
+            echo "No new audio generated."
+          else
+            git commit -m "Publish recorded Chinese news bulletin audio"
+            git push
+          fi
