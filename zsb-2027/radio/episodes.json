@@ -90,7 +90,11 @@
         "2027-01": "尚未到来",
         "2027-02": "尚未到来",
         "2027-03": "尚未到来"
-      }
+      },
+      "audioUrl": "./audio/2026-12-01.mp3",
+      "audioDurationSeconds": 471,
+      "audioVoice": "zh-CN-YunyangNeural",
+      "audioGeneratedAt": "2026-12-01T11:33:09.738078+00:00"
     }
   ]
 }
