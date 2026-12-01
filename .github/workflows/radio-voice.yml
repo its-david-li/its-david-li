@@ -1,12 +1,5 @@
 name: 2027 Radio - Generate Recorded Broadcast
 on:
-  push:
-    paths:
-      - 'zsb-2027/radio/episodes.json'
-      - 'zsb-2027/radio/generate_audio.py'
-      - '.github/workflows/radio-voice.yml'
-  schedule:
-    - cron: '25 21 * * *' # UTC 21:25 = Beijing UTC+8 05:25 (next local day)
   workflow_dispatch:
 permissions:
   contents: write
