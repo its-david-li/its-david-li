@@ -19,18 +19,30 @@ hr{border:0;border-top:1px solid #dfddd7;margin:32px 0}.byline{font-size:14px;co
 </head>
 <body><main>
 <nav><strong>政治晨播 · 新闻稿</strong><a href="./">返回播放器</a></nav>
-<aside class="notice">推荐使用 <strong>Microsoft Edge 安卓版</strong> 打开本页，然后点击浏览器菜单中的「朗读此页 / 大声朗读」并在语音选项中选择<strong>中文自然语音</strong>。此模式不使用网站原来的机械语音。读者模式的实际入口因Edge版本而略有差异。</aside>
+<aside class="notice">推荐使用 <strong>Microsoft Edge 安卓版</strong> 打开本页，然后点击浏览器菜单中的「朗读此页 / 大声朗读」并在语音选项中选择<strong>中文自然语音</strong>。播报稿中的年份已做发音处理，例如二零二六年，不再让语音引擎自行猜测年份。此模式不使用网站原来的机械语音。读者模式的实际入口因Edge版本而略有差异。</aside>
 <div class="controls"><label>往期节目 <select id="episode"></select></label><button id="copy">复制整期播报稿</button></div>
 <article id="broadcast"><header><h1>正在载入新闻</h1></header></article>
-<footer class="sources"><h2>新闻来源</h2><ol id="sources"></ol><p class="muted">2027年专升本时政归档日期：2026年4月1日至2027年3月31日（UTC+8）。仅收录已核实的公开事实，不含自测题。</p></footer>
+<footer class="sources"><h2>新闻来源</h2><ol id="sources"></ol><p class="muted">二零二七年专升本时政归档日期：二零二六年四月一日至二零二七年三月三十一日（北京时间）。仅收录已核实的公开事实，不含自测题。</p></footer>
 </main>
 <script>
 let data;const el=id=>document.getElementById(id);
 function make(tag,content){const n=document.createElement(tag);n.textContent=content;return n}
+const _zhDigits="零一二三四五六七八九";
+function _yearText(y){return [...String(y)].map(n=>_zhDigits[Number(n)]).join("")}
+function _numberText(value){const n=Number(value);if(n<10)return _zhDigits[n];if(n<20)return "十"+(n%10?_zhDigits[n%10]:"");if(n<100)return _zhDigits[Math.floor(n/10)]+"十"+(n%10?_zhDigits[n%10]:"");return String(n)}
+function spokenText(value){
+ return String(value)
+ .replace(/\b(19\d{2}|20\d{2})-(\d{1,2})-(\d{1,2})\b/g,(_,y,m,d)=>_yearText(y)+"年"+_numberText(m)+"月"+_numberText(d)+"日")
+ .replace(/\b(19\d{2}|20\d{2})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日/g,(_,y,m,d)=>_yearText(y)+"年"+_numberText(m)+"月"+_numberText(d)+"日")
+ .replace(/\b(19\d{2}|20\d{2})\s*年/g,(_,y)=>_yearText(y)+"年")
+ .replace(/\b(19\d{2}|20\d{2})\b/g,(_,y)=>_yearText(y))
+ .replace(/[〇○]/g,"零");
+}
+
 function show(){const ep=data.episodes.find(x=>x.id===el("episode").value)||data.episodes[0],main=el("broadcast");main.replaceChildren();el("sources").replaceChildren();
-const h=document.createElement("header");h.append(make("h1",ep.bulletinDate+" 政治晨间新闻"),make("p","回顾 "+ep.coveredDate+"（UTC+8）"));main.append(h,make("p",ep.intro));
-ep.articles.forEach((a,i)=>{const s=document.createElement("section");s.append(make("h2","第"+(i+1)+"条　"+a.title),make("p",a.body));main.append(s);const li=document.createElement("li"),link=document.createElement("a");link.href=a.url;link.target="_blank";link.rel="noopener noreferrer";link.textContent=a.source+" · "+a.title;li.append(link);el("sources").append(li)});
-main.append(make("hr",""),make("p",ep.outro));document.title=ep.bulletinDate+" · 政治晨间新闻";
-el("copy").onclick=async()=>{const speech=[ep.intro,...ep.articles.flatMap((a,i)=>["第"+(i+1)+"条新闻："+a.title,a.body]),ep.outro].join("\n\n");try{await navigator.clipboard.writeText(speech);el("copy").textContent="复制成功"}catch(e){el("copy").textContent="复制失败，可手动选择正文"}}}
-fetch("./episodes.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw Error("HTTP "+r.status);return r.json()}).then(d=>{data=d;d.episodes.forEach(ep=>{const opt=make("option",ep.bulletinDate);opt.value=ep.id;el("episode").append(opt)});el("episode").onchange=show;const selected=new URLSearchParams(location.search).get("episode");if(selected&&d.episodes.some(e=>e.id===selected))el("episode").value=selected;show()}).catch(e=>{el("broadcast").replaceChildren(make("p","新闻数据加载失败："+e.message))})
+const h=document.createElement("header");h.append(make("h1",spokenText(ep.bulletinDate)+" 政治晨间新闻"),make("p","回顾 "+spokenText(ep.coveredDate)+"，北京时间"));main.append(h,make("p",spokenText(ep.intro)));
+ep.articles.forEach((a,i)=>{const s=document.createElement("section");s.append(make("h2","第"+_numberText(i+1)+"条　"+spokenText(a.title)),make("p",spokenText(a.body)));main.append(s);const li=document.createElement("li"),link=document.createElement("a");link.href=a.url;link.target="_blank";link.rel="noopener noreferrer";link.textContent=a.source+" · "+a.title;li.append(link);el("sources").append(li)});
+main.append(make("hr",""),make("p",spokenText(ep.outro)));document.title=spokenText(ep.bulletinDate)+" · 政治晨间新闻";
+el("copy").onclick=async()=>{const speech=[spokenText(ep.intro),...ep.articles.flatMap((a,i)=>["第"+_numberText(i+1)+"条新闻："+spokenText(a.title),spokenText(a.body)]),spokenText(ep.outro)].join("\n\n");try{await navigator.clipboard.writeText(speech);el("copy").textContent="复制成功"}catch(e){el("copy").textContent="复制失败，可手动选择正文"}}}
+fetch("./episodes.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw Error("HTTP "+r.status);return r.json()}).then(d=>{data=d;d.episodes.forEach(ep=>{const opt=make("option",spokenText(ep.bulletinDate));opt.value=ep.id;el("episode").append(opt)});el("episode").onchange=show;const selected=new URLSearchParams(location.search).get("episode");if(selected&&d.episodes.some(e=>e.id===selected))el("episode").value=selected;show()}).catch(e=>{el("broadcast").replaceChildren(make("p","新闻数据加载失败："+e.message))})
 </script></body></html>
