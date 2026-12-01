@@ -44,5 +44,9 @@ jobs:
             echo "No new audio generated."
           else
             git commit -m "Publish recorded Chinese news bulletin audio"
-            git push
+            # The static site can receive independent updates while synthesis runs.
+            # Rebase only this newly-generated audio commit onto latest main.
+            git fetch origin main
+            git rebase origin/main
+            git push origin HEAD:main
           fi
